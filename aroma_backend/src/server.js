@@ -1,0 +1,138 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const connectDB = require('./config/db');
+const Admin = require('./models/Admin');
+const Dish = require('./models/Dish');
+
+const sampleDishes = [
+  {
+    name: 'Truffle Mushroom Risotto',
+    description: 'Creamy Carnaroli rice infused with black truffle paste, wild forest mushrooms, and aged Parmigiano-Reggiano.',
+    price: 850,
+    category: 'Mains',
+    imageUrl: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
+    isAvailable: true,
+    isFeatured: true,
+  },
+  {
+    name: 'Artisan Wagyu Cheeseburger',
+    description: 'Aged Wagyu beef patty, melted smoked cheddar, caramelized onions, truffle aioli, served on a toasted brioche bun.',
+    price: 1250,
+    category: 'Mains',
+    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Cake/glTF-Binary/Cake.glb',
+    isAvailable: true,
+    isFeatured: true,
+  },
+  {
+    name: 'Wood-Fired Burrata Pizza',
+    description: 'Neapolitan sourdough pizza topped with San Marzano tomato sauce, fresh creamy burrata, basil oil, and toasted pine nuts.',
+    price: 950,
+    category: 'Mains',
+    imageUrl: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
+    isAvailable: true,
+    isFeatured: false,
+  },
+  {
+    name: 'Valrhona Chocolate Lava Dome',
+    description: 'Warm 70% dark Valrhona chocolate cake with a molten lava center, paired with handcrafted Madagascar vanilla bean gelato.',
+    price: 650,
+    category: 'Desserts',
+    imageUrl: 'https://images.unsplash.com/photo-1579372786545-d24232daf58c?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Cake/glTF-Binary/Cake.glb',
+    isAvailable: true,
+    isFeatured: true,
+  },
+  {
+    name: 'Smoked Applewood Old Fashioned',
+    description: 'Aged bourbon whiskey, Angostura bitters, organic maple syrup, and orange peel, infused under an applewood smoke dome.',
+    price: 750,
+    category: 'Drinks',
+    imageUrl: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
+    isAvailable: true,
+    isFeatured: false,
+  },
+];
+
+// Import routes
+const authRoutes = require('./routes/authRoutes');
+const dishRoutes = require('./routes/dishRoutes');
+const qrRoutes = require('./routes/qrRoutes');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// ─── Middleware ──────────────────────────────────────────────
+app.use(
+  cors({
+    origin: [
+      process.env.FRONTEND_URL || 'http://localhost:5173',
+      process.env.ADMIN_URL || 'http://localhost:5174',
+    ],
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// ─── Routes ─────────────────────────────────────────────────
+app.use('/api/auth', authRoutes);
+app.use('/api/dishes', dishRoutes);
+app.use('/api/qr', qrRoutes);
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
+});
+
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({
+    message: 'Internal server error',
+    error: process.env.NODE_ENV === 'development' ? err.message : undefined,
+  });
+});
+
+// ─── Start Server ───────────────────────────────────────────
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    // Auto-seed admin user if none exists
+    const adminCount = await Admin.countDocuments();
+    if (adminCount === 0) {
+      const email = process.env.ADMIN_EMAIL || 'admin@aroma.com';
+      const password = process.env.ADMIN_PASSWORD || 'admin123';
+      await Admin.create({ email, password });
+      console.log(`✅ Admin auto-seeded: ${email}`);
+    }
+
+    // Auto-seed sample dishes with 3D models if none exist
+    const dishCount = await Dish.countDocuments();
+    if (dishCount === 0) {
+      await Dish.insertMany(sampleDishes);
+      console.log(`✅ Auto-seeded ${sampleDishes.length} sample dishes with 3D AR models!`);
+    }
+
+    app.listen(PORT, () => {
+      console.log(`\n🍽️  ARoma Backend running on http://localhost:${PORT}`);
+      console.log(`   Health: http://localhost:${PORT}/api/health`);
+      console.log(`   Dishes: http://localhost:${PORT}/api/dishes\n`);
+    });
+  } catch (error) {
+    console.error('❌ Failed to start server:', error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
