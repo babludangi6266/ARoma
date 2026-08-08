@@ -10,7 +10,7 @@ const sampleDishes = [
     price: 850,
     category: 'Mains',
     imageUrl: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?w=800&auto=format&fit=crop',
-    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Duck/glTF-Binary/Duck.glb',
     isAvailable: true,
     isFeatured: true,
   },
@@ -50,7 +50,17 @@ const sampleDishes = [
     price: 550,
     category: 'Starters',
     imageUrl: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=800&auto=format&fit=crop',
-    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/BoxTextured/glTF-Binary/BoxTextured.glb',
+    isAvailable: true,
+    isFeatured: false,
+  },
+  {
+    name: 'Bruschetta al Pomodoro',
+    description: 'Grilled sourdough crostini rubbed with garlic, topped with heirloom tomatoes, fresh basil, and extra virgin olive oil.',
+    price: 450,
+    category: 'Starters',
+    imageUrl: 'https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/BoxTextured/glTF-Binary/BoxTextured.glb',
     isAvailable: true,
     isFeatured: false,
   },
@@ -65,11 +75,31 @@ const sampleDishes = [
     isFeatured: true,
   },
   {
+    name: 'Classic New York Cheesecake',
+    description: 'Rich baked cream cheese on a graham cracker crust, topped with fresh raspberry coulis and wild berries.',
+    price: 580,
+    category: 'Desserts',
+    imageUrl: 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/BoxTextured/glTF-Binary/BoxTextured.glb',
+    isAvailable: true,
+    isFeatured: false,
+  },
+  {
     name: 'Smoked Applewood Old Fashioned',
     description: 'Aged bourbon whiskey, Angostura bitters, organic maple syrup, and orange peel, infused under an applewood smoke dome.',
     price: 750,
     category: 'Drinks',
     imageUrl: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/WaterBottle/glTF-Binary/WaterBottle.glb',
+    isAvailable: true,
+    isFeatured: false,
+  },
+  {
+    name: 'Fresh Organic Citrus Lemonade',
+    description: 'Freshly squeezed Amalfi lemons, sparkling mineral water, organic agave syrup, and fresh mint leaves.',
+    price: 350,
+    category: 'Drinks',
+    imageUrl: 'https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=800&auto=format&fit=crop',
     modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/WaterBottle/glTF-Binary/WaterBottle.glb',
     isAvailable: true,
     isFeatured: false,
@@ -81,6 +111,16 @@ const sampleDishes = [
     category: 'Specials',
     imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop',
     modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/ToyCar/glTF-Binary/ToyCar.glb',
+    isAvailable: true,
+    isFeatured: true,
+  },
+  {
+    name: 'Signature Lobster Thermidor',
+    description: 'Whole Atlantic lobster baked with rich brandy cream, Gruyère cheese, tarragon, and served with truffle fries.',
+    price: 2100,
+    category: 'Specials',
+    imageUrl: 'https://images.unsplash.com/photo-1553240799-36bbf332a5c3?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/BarramundiFish/glTF-Binary/BarramundiFish.glb',
     isAvailable: true,
     isFeatured: true,
   },
@@ -103,10 +143,10 @@ const seedDB = async () => {
       console.log(`ℹ️  Admin already exists: ${email}`);
     }
 
-    // 2. Overwrite / Re-seed Dishes with 100% verified working 3D models
+    // 2. Overwrite / Re-seed Dishes with 12 items
     await Dish.deleteMany({});
     await Dish.insertMany(sampleDishes);
-    console.log(`✅ Successfully seeded ${sampleDishes.length} items with 100% verified 3D AR models across all categories!`);
+    console.log(`✅ Successfully seeded ${sampleDishes.length} items with 3D AR models across all categories!`);
 
     await mongoose.disconnect();
     console.log('✅ Done. Disconnected from MongoDB.');
