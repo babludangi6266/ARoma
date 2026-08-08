@@ -12,7 +12,7 @@ const DishDetailPage = () => {
   const navigate = useNavigate();
   const [dish, setDish] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [showAR, setShowAR] = useState(false);
+  const [showAR, setShowAR] = useState(true);
 
   useEffect(() => {
     const fetchDish = async () => {

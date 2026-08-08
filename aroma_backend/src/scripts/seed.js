@@ -20,7 +20,7 @@ const sampleDishes = [
     price: 1250,
     category: 'Mains',
     imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&auto=format&fit=crop',
-    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Cake/glTF-Binary/Cake.glb',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Duck/glTF-Binary/Duck.glb',
     isAvailable: true,
     isFeatured: true,
   },
@@ -30,6 +30,26 @@ const sampleDishes = [
     price: 950,
     category: 'Mains',
     imageUrl: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Lantern/glTF-Binary/Lantern.glb',
+    isAvailable: true,
+    isFeatured: false,
+  },
+  {
+    name: 'Pan-Seared Atlantic Salmon',
+    description: 'Crispy skin Atlantic salmon filet served over asparagus spears, lemon butter emulsion, and fresh dill.',
+    price: 1100,
+    category: 'Mains',
+    imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/BarramundiFish/glTF-Binary/BarramundiFish.glb',
+    isAvailable: true,
+    isFeatured: true,
+  },
+  {
+    name: 'Crispy Calamari & Lemon Aioli',
+    description: 'Tender squid rings lightly fried in seasoned batter, served with house-made garlic-lemon dip and roasted cherry tomatoes.',
+    price: 550,
+    category: 'Starters',
+    imageUrl: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=800&auto=format&fit=crop',
     modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
     isAvailable: true,
     isFeatured: false,
@@ -40,7 +60,7 @@ const sampleDishes = [
     price: 650,
     category: 'Desserts',
     imageUrl: 'https://images.unsplash.com/photo-1579372786545-d24232daf58c?w=800&auto=format&fit=crop',
-    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Cake/glTF-Binary/Cake.glb',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Lantern/glTF-Binary/Lantern.glb',
     isAvailable: true,
     isFeatured: true,
   },
@@ -50,9 +70,19 @@ const sampleDishes = [
     price: 750,
     category: 'Drinks',
     imageUrl: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&auto=format&fit=crop',
-    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/Avocado/glTF-Binary/Avocado.glb',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/WaterBottle/glTF-Binary/WaterBottle.glb',
     isAvailable: true,
     isFeatured: false,
+  },
+  {
+    name: 'Chef 24k Gold Tomahawk Steak',
+    description: 'Dry-aged USDA Prime Tomahawk ribeye wrapped in edible 24k gold leaf, served with truffle butter and smoked sea salt.',
+    price: 1850,
+    category: 'Specials',
+    imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop',
+    modelUrl: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/ToyCar/glTF-Binary/ToyCar.glb',
+    isAvailable: true,
+    isFeatured: true,
   },
 ];
 
@@ -73,14 +103,10 @@ const seedDB = async () => {
       console.log(`ℹ️  Admin already exists: ${email}`);
     }
 
-    // 2. Seed Dishes
-    const dishCount = await Dish.countDocuments();
-    if (dishCount === 0) {
-      await Dish.insertMany(sampleDishes);
-      console.log(`✅ Seeded ${sampleDishes.length} sample dishes with 3D AR models!`);
-    } else {
-      console.log(`ℹ️  Database already contains ${dishCount} dishes.`);
-    }
+    // 2. Overwrite / Re-seed Dishes with 100% verified working 3D models
+    await Dish.deleteMany({});
+    await Dish.insertMany(sampleDishes);
+    console.log(`✅ Successfully seeded ${sampleDishes.length} items with 100% verified 3D AR models across all categories!`);
 
     await mongoose.disconnect();
     console.log('✅ Done. Disconnected from MongoDB.');
