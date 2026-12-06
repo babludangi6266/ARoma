@@ -27,7 +27,6 @@ export const DEMO_DISHES = [
     category: 'Mains',
     imageUrl: '/images/taishiron-curry.jpg',
     modelUrl: '/models/taishiron-curry.glb',
-    usdzUrl: '/models/taishiron-curry.usdz',
     isVeg: false,
     isAvailable: true,
     isFeatured: true,
