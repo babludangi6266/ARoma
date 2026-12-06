@@ -12,20 +12,31 @@ const DishDetailPage = () => {
   const navigate = useNavigate();
   const [dish, setDish] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [showAR, setShowAR] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const fetchDish = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
         const data = await getDish(id);
-        setDish(data);
+        if (active) setDish(data);
       } catch (err) {
         console.error('Error fetching dish:', err);
+        if (active) {
+          setDish(null);
+          setError(err.message === 'Dish not found' ? 'not-found' : 'fetch-error');
+        }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     fetchDish();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   if (isLoading) {
@@ -38,8 +49,12 @@ const DishDetailPage = () => {
 
   if (!dish) {
     return (
-      <div className="min-h-screen bg-charcoal flex flex-col items-center justify-center gap-4">
-        <p className="text-muted text-lg">Dish not found</p>
+      <div className="min-h-screen bg-charcoal flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-muted text-lg">
+          {error === 'fetch-error'
+            ? 'Unable to load dish details. Please try again.'
+            : 'Dish not found'}
+        </p>
         <button onClick={() => navigate('/')} className="btn-gold-outline">
           Back to Menu
         </button>
@@ -60,7 +75,8 @@ const DishDetailPage = () => {
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.2 }}
         onClick={() => navigate('/')}
-        className="fixed top-4 left-4 z-50 w-10 h-10 flex items-center justify-center
+        aria-label="Back to Menu"
+        className="fixed top-4 left-4 z-40 w-10 h-10 flex items-center justify-center
                    bg-charcoal/70 backdrop-blur-md rounded-full border border-white/[0.1]
                    text-off-white hover:border-gold/30 hover:text-gold transition-colors"
       >
@@ -96,7 +112,7 @@ const DishDetailPage = () => {
             className="absolute top-4 right-4 px-3 py-1.5 bg-gradient-gold rounded-full
                        text-charcoal text-xs font-bold uppercase tracking-wider"
           >
-            ★ Chef's Special
+            ★ Chef&apos;s Special
           </motion.div>
         )}
       </div>
@@ -111,10 +127,26 @@ const DishDetailPage = () => {
         >
           {/* Category & Price Row */}
           <div className="flex items-center justify-between">
-            <span className="px-3 py-1 bg-maroon/30 border border-maroon/40 rounded-lg 
-                           text-xs font-medium text-off-white/80 uppercase tracking-wider">
-              {dish.category}
-            </span>
+            <div className="flex items-center gap-2">
+              {typeof dish.isVeg === 'boolean' && (
+                <span
+                  title={dish.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
+                  className={`w-5 h-5 rounded bg-surface border flex items-center justify-center ${
+                    dish.isVeg ? 'border-emerald-500' : 'border-red-500'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      dish.isVeg ? 'bg-emerald-400' : 'bg-red-500'
+                    }`}
+                  />
+                </span>
+              )}
+              <span className="px-3 py-1 bg-maroon/30 border border-maroon/40 rounded-lg 
+                             text-xs font-medium text-off-white/80 uppercase tracking-wider">
+                {dish.category}
+              </span>
+            </div>
             <span className="font-sans text-3xl font-bold text-gold">
               ₹{dish.price.toFixed(0)}
             </span>
@@ -134,17 +166,17 @@ const DishDetailPage = () => {
 
           <div className="gold-divider" />
 
-          {/* AR Section */}
+          {/* AR / VR Section */}
           {dish.modelUrl && (
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <TbAugmentedReality className="text-2xl text-gold" />
                 <div>
                   <h3 className="font-serif text-lg font-semibold text-off-white">
-                    Augmented Reality
+                    3D, VR &amp; Augmented Reality
                   </h3>
                   <p className="text-muted text-xs">
-                    See this dish on your table before you order
+                    Rotate, zoom, inspect in 360° VR, or place on your table in AR
                   </p>
                 </div>
               </div>
@@ -158,7 +190,7 @@ const DishDetailPage = () => {
                 >
                   <div className="btn-gold-outline w-full py-4 text-base animate-pulse-gold">
                     <TbAugmentedReality className="text-xl" />
-                    <span>Load 3D Model & AR</span>
+                    <span>Load 3D Model &amp; AR</span>
                   </div>
                 </motion.button>
               ) : (
@@ -167,6 +199,8 @@ const DishDetailPage = () => {
                   usdzUrl={dish.usdzUrl}
                   dishName={dish.name}
                   poster={dish.imageUrl}
+                  price={dish.price}
+                  category={dish.category}
                 />
               )}
             </div>

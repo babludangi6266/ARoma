@@ -11,37 +11,46 @@ const MenuPage = () => {
   const [activeCategory, setActiveCategory] = useState('All');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   // Fetch categories on mount
   useEffect(() => {
+    let active = true;
     const fetchCategories = async () => {
       try {
         const data = await getCategories();
-        setCategories(data);
+        if (active) setCategories(data);
       } catch (err) {
         console.error('Error fetching categories:', err);
       }
     };
     fetchCategories();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Fetch dishes when category changes
+  // Fetch dishes when category changes or retry is triggered
   useEffect(() => {
+    let active = true;
     const fetchDishes = async () => {
       setIsLoading(true);
       setError(null);
       try {
         const data = await getDishes(activeCategory);
-        setDishes(data);
+        if (active) setDishes(data);
       } catch (err) {
         console.error('Error fetching dishes:', err);
-        setError('Unable to load menu. Please try again.');
+        if (active) setError('Unable to load menu. Please try again.');
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     fetchDishes();
-  }, [activeCategory]);
+    return () => {
+      active = false;
+    };
+  }, [activeCategory, retryTick]);
 
   return (
     <motion.div
@@ -64,8 +73,8 @@ const MenuPage = () => {
             Our <span className="text-gradient-gold">Menu</span>
           </h2>
           <p className="mt-2 text-muted text-sm max-w-md mx-auto">
-            Explore our curated selection of dishes. Tap any item to see details
-            and experience it in augmented reality.
+            Explore our curated selection of dishes. Tap any item to inspect it in
+            interactive 360° VR or place it on your table in augmented reality.
           </p>
         </motion.section>
 
@@ -87,7 +96,7 @@ const MenuPage = () => {
           >
             <p className="text-off-white text-sm">{error}</p>
             <button
-              onClick={() => setActiveCategory(activeCategory)}
+              onClick={() => setRetryTick((t) => t + 1)}
               className="mt-2 text-gold text-sm underline hover:no-underline"
             >
               Try Again
@@ -105,11 +114,14 @@ const MenuPage = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1 }}
-          className="mt-16 text-center"
+          className="mt-16 text-center px-4 space-y-1"
         >
           <div className="gold-divider mx-4 mb-6" />
           <p className="text-muted-dark text-xs uppercase tracking-widest">
             ARoma — Dine with vision
+          </p>
+          <p className="text-muted-dark/70 text-[11px]">
+            3D food scans courtesy of Code for FUKUI (xrgourmet, CC BY 4.0)
           </p>
         </motion.footer>
       </main>

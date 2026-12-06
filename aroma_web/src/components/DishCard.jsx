@@ -54,8 +54,22 @@ const DishCard = ({ dish, index }) => {
           </motion.div>
         )}
 
-        {/* Category Tag */}
-        <div className="absolute bottom-3 left-3">
+        {/* Category Tag & Dietary Indicator */}
+        <div className="absolute bottom-3 left-3 flex items-center gap-2">
+          {typeof dish.isVeg === 'boolean' && (
+            <span
+              title={dish.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
+              className={`w-5 h-5 rounded bg-charcoal/85 backdrop-blur-sm border flex items-center justify-center ${
+                dish.isVeg ? 'border-emerald-500' : 'border-red-500'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  dish.isVeg ? 'bg-emerald-400' : 'bg-red-500'
+                }`}
+              />
+            </span>
+          )}
           <span className="px-2.5 py-1 bg-maroon/80 backdrop-blur-sm rounded-md text-[11px] 
                           font-medium text-off-white/90 uppercase tracking-wider">
             {dish.category}

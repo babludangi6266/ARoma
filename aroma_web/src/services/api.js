@@ -1,39 +1,32 @@
-import axios from 'axios';
+import { DEMO_CATEGORIES, DEMO_DISHES } from '../data/demoDishes';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://aroma-rtnp.onrender.com/api';
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 15000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// ─── Public API Functions ───────────────────────────────────
+// ─── Standalone Demo Data API ───────────────────────────────
+// Serves curated hardcoded dishes directly so aroma_web runs
+// reliably for live restaurant demos with zero backend latency.
 
 export const getDishes = async (category = null) => {
-  const params = {};
+  const available = DEMO_DISHES.filter((dish) => dish.isAvailable);
   if (category && category !== 'All') {
-    params.category = category;
+    return available.filter((dish) => dish.category === category);
   }
-  const { data } = await api.get('/dishes', { params });
-  return data;
+  return available;
 };
 
 export const getDish = async (id) => {
-  const { data } = await api.get(`/dishes/${id}`);
-  return data;
+  const dish = DEMO_DISHES.find((item) => item._id === id);
+  if (!dish) {
+    throw new Error('Dish not found');
+  }
+  return dish;
 };
 
 export const getCategories = async () => {
-  const { data } = await api.get('/dishes/meta/categories');
-  return data;
+  const present = new Set(
+    DEMO_DISHES.filter((d) => d.isAvailable).map((d) => d.category)
+  );
+  return DEMO_CATEGORIES.filter((cat) => present.has(cat));
 };
 
 export const getFeaturedDishes = async () => {
-  const { data } = await api.get('/dishes', { params: { featured: 'true' } });
-  return data;
+  return DEMO_DISHES.filter((dish) => dish.isAvailable && dish.isFeatured);
 };
-
-export default api;
