@@ -32,16 +32,6 @@ const ARViewer = ({ glbUrl, usdzUrl, dishName, poster, price, category }) => {
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
-  // Prefer native Google ARCore Scene Viewer on HTTPS deployments for stable
-  // plane anchoring on tables; on localhost/HTTP fallback directly to WebXR/Quick Look.
-  const isPublicHttps =
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    !['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const arModes = isPublicHttps
-    ? 'scene-viewer webxr quick-look'
-    : 'webxr quick-look';
-
   useEffect(() => {
     let mounted = true;
     import('@google/model-viewer').then(() => {
@@ -61,50 +51,61 @@ const ARViewer = ({ glbUrl, usdzUrl, dishName, poster, price, category }) => {
     setArTracking('tracking');
   }, [glbUrl]);
 
-  // Attach load/error/ar-status/ar-tracking listeners to active model-viewer
-  const bindModelEvents = useCallback((el) => {
-    if (!el) return () => {};
-
-    const handleLoad = () => {
-      setIsModelLoaded(true);
-      setLoadError(false);
-      setCanAR(Boolean(el.canActivateAR));
-    };
-
-    const handleError = () => {
-      setLoadError(true);
-      setIsModelLoaded(false);
-    };
-
-    const handleARStatus = (event) => {
-      setCanAR(Boolean(el.canActivateAR));
-      if (event?.detail?.status) {
-        setArStatus(event.detail.status);
-      }
-    };
-
-    const handleARTracking = (event) => {
-      if (event?.detail?.status) {
-        setArTracking(event.detail.status);
-      }
-    };
-
-    el.addEventListener('load', handleLoad);
-    el.addEventListener('error', handleError);
-    el.addEventListener('ar-status', handleARStatus);
-    el.addEventListener('ar-tracking', handleARTracking);
-
-    if (el.loaded) {
-      handleLoad();
-    }
-
-    return () => {
-      el.removeEventListener('load', handleLoad);
-      el.removeEventListener('error', handleError);
-      el.removeEventListener('ar-status', handleARStatus);
-      el.removeEventListener('ar-tracking', handleARTracking);
-    };
+  const updateCanAR = useCallback(() => {
+    const inlineReady = Boolean(inlineModelRef.current?.canActivateAR);
+    const vrReady = Boolean(vrModelRef.current?.canActivateAR);
+    setCanAR(inlineReady || vrReady);
   }, []);
+
+  // Attach load/error/ar-status/ar-tracking listeners to active model-viewer
+  const bindModelEvents = useCallback(
+    (el) => {
+      if (!el) return () => {};
+
+      const handleLoad = () => {
+        setIsModelLoaded(true);
+        setLoadError(false);
+        updateCanAR();
+      };
+
+      const handleError = () => {
+        setLoadError(true);
+        setIsModelLoaded(false);
+      };
+
+      const handleARStatus = (event) => {
+        updateCanAR();
+        if (event?.detail?.status) {
+          setArStatus(event.detail.status);
+        }
+      };
+
+      const handleARTracking = (event) => {
+        if (event?.detail?.status) {
+          setArTracking(event.detail.status);
+        }
+      };
+
+      el.addEventListener('load', handleLoad);
+      el.addEventListener('error', handleError);
+      el.addEventListener('ar-status', handleARStatus);
+      el.addEventListener('ar-tracking', handleARTracking);
+
+      if (el.loaded) {
+        handleLoad();
+      } else {
+        updateCanAR();
+      }
+
+      return () => {
+        el.removeEventListener('load', handleLoad);
+        el.removeEventListener('error', handleError);
+        el.removeEventListener('ar-status', handleARStatus);
+        el.removeEventListener('ar-tracking', handleARTracking);
+      };
+    },
+    [updateCanAR]
+  );
 
   useEffect(() => {
     if (!isViewerReady) return;
@@ -168,8 +169,17 @@ const ARViewer = ({ glbUrl, usdzUrl, dishName, poster, price, category }) => {
   };
 
   const handleARClick = async () => {
-    const el = getActiveViewer() || inlineModelRef.current;
-    if (el?.canActivateAR) {
+    // Prefer inlineModelRef since it is already loaded and mounted outside the VR modal
+    const el = inlineModelRef.current?.canActivateAR
+      ? inlineModelRef.current
+      : vrModelRef.current?.canActivateAR
+      ? vrModelRef.current
+      : null;
+
+    if (el) {
+      if (isVRMode) {
+        setIsVRMode(false);
+      }
       try {
         await el.activateAR();
         return;
@@ -205,10 +215,9 @@ const ARViewer = ({ glbUrl, usdzUrl, dishName, poster, price, category }) => {
     poster: poster || undefined,
     alt: `3D model of ${dishName}`,
     ar: true,
-    'ar-modes': arModes,
+    'ar-modes': 'webxr scene-viewer quick-look',
     'ar-scale': 'auto',
     'ar-placement': 'floor',
-    'xr-environment': true,
     'camera-controls': true,
     'disable-pan': true,
     'disable-tap': true,
@@ -233,31 +242,20 @@ const ARViewer = ({ glbUrl, usdzUrl, dishName, poster, price, category }) => {
     loading: 'eager',
   };
 
-  const renderARSessionOverlay = () => (
-    <>
-      {isInWebXRSession && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-8 flex justify-center px-4 z-50">
-          <div className="px-4 py-2.5 rounded-2xl bg-charcoal/85 backdrop-blur-md border border-gold/30 text-center shadow-lg max-w-xs">
-            <p className="text-xs font-medium text-gold">
-              {arTracking === 'not-tracking'
-                ? 'Slowly scan a well-lit textured table surface'
-                : arStatus === 'object-placed'
-                ? 'Dish locked to table • Drag to reposition, pinch to resize'
-                : 'Point camera down at a flat table to lock dish...'}
-            </p>
-          </div>
+  const renderARSessionOverlay = () =>
+    isInWebXRSession ? (
+      <div className="pointer-events-none fixed inset-x-0 bottom-8 flex justify-center px-4 z-50">
+        <div className="px-4 py-2.5 rounded-2xl bg-charcoal/85 backdrop-blur-md border border-gold/30 text-center shadow-lg max-w-xs">
+          <p className="text-xs font-medium text-gold">
+            {arTracking === 'not-tracking'
+              ? 'Slowly scan a well-lit textured table surface'
+              : arStatus === 'object-placed'
+              ? 'Dish locked to table • Drag to reposition, pinch to resize'
+              : 'Point camera down at a flat table to place dish...'}
+          </p>
         </div>
-      )}
-      <button
-        slot="exit-webxr-ar-button"
-        type="button"
-        aria-label="Exit AR"
-        className="mt-4 mr-4 w-10 h-10 rounded-full bg-charcoal/85 border border-white/20 text-off-white flex items-center justify-center shadow-lg"
-      >
-        <IoCloseOutline className="text-2xl" />
-      </button>
-    </>
-  );
+      </div>
+    ) : null;
 
   const renderControlBar = (compact = false) => (
     <div
@@ -472,7 +470,6 @@ const ARViewer = ({ glbUrl, usdzUrl, dishName, poster, price, category }) => {
                   <div slot="progress-bar" className="w-full h-1 bg-surface">
                     <div className="h-full bg-gold animate-shimmer" />
                   </div>
-                  {renderARSessionOverlay()}
                 </model-viewer>
               )}
 
